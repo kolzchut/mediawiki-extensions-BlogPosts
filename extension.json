@@ -1,6 +1,6 @@
 {
 	"name": "Blog Posts",
-	"version": "0.1.1",
+	"version": "0.2.0",
 	"author": [
 		"Tal Koren (Interjet, Kol Zchut)"
 	],
@@ -16,15 +16,6 @@
 	},
 	"AutoloadNamespaces": {
 		"MediaWiki\\Extension\\BlogPosts\\": "includes/"
-	},
-	"APIModules": {
-		"get-posts": {
-			"class": "MediaWiki\\Extension\\BlogPosts\\GetPostsAPI",
-			"services": [
-				"MainConfig",
-				"HttpRequestFactory"
-			]
-		}
 	},
 	"HookHandlers": {
 		"main": {

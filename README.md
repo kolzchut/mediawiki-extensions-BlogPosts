@@ -3,6 +3,11 @@
 ## Purpose
 The purpose of this extension is to pull data from a remote WordPress RESTful API and display it in a dedicated block.
 
+The block is the `<blogposts>` parser tag. It fetches the posts on the server
+while the page is parsed, so the parser cache decides how often the blog is
+asked. The extension has no API module: the `action=get-posts` module, which
+fetched from the blog on every call, was removed in 0.2.0.
+
 ## Requirements
 - MediaWiki 1.39+
 - PHP 8.1+
@@ -50,6 +55,12 @@ recovers on its own once the blog answers again.
 This extension depends on the existence of FontAwesome for its icons.
 
 ## Changelog
+
+### 0.2.0
+- Remove the `action=get-posts` API module. It made an uncached request to
+  the blog for every anonymous call, and nothing has called it since the
+  "load more posts" script was removed in 2023. The `<blogposts>` tag does
+  not use it
 
 ### 0.1.1
 - Print each post's title, link and image URL as escaped text. The title's
