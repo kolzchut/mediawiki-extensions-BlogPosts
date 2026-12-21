@@ -9,6 +9,35 @@ use Psr\Log\LoggerInterface;
 
 class BlogPosts {
 
+	/**
+	 * Seconds the whole fetch may take, connection included. The fetch runs
+	 * while the page that holds <blogposts> is being parsed, so the parse waits
+	 * for it; without this it inherits $wgHTTPTimeout (25 s by default) and a
+	 * slow blog holds a main-page parse for that long.
+	 *
+	 * The REST call is not edge-cached (cf-cache-status: DYNAMIC), so every
+	 * fetch reaches WordPress. On 2026-12-21 the public endpoint with
+	 * per_page=4&_embed=wp:featuredmedia answered in about 0.5 s with
+	 * WordPress warm; a cold WordPress is slower, and that is the one case
+	 * this limit can cut off. It rarely matters: a successful parse is kept
+	 * for the parser-cache lifetime, so the fetch only happens on a re-parse,
+	 * and a fetch that fails or times out is cached for
+	 * Hooks::FAILED_FETCH_CACHE_EXPIRY (300 s) only, so the next re-parse
+	 * after that retries and the widget recovers on its own.
+	 */
+	public const FETCH_TIMEOUT = 3;
+
+	/**
+	 * Seconds to wait for the connection itself, out of FETCH_TIMEOUT.
+	 * On Kol-Zchut's staging and prod, blogURL is the blog's public hostname
+	 * (the internal route was withdrawn in kolzchut/kz-infrastructure#1942),
+	 * so the connection is to the Cloudflare edge: on 2026-12-21 TCP connect
+	 * took 5-7 ms and the TLS handshake was done by 25 ms. A connection that is
+	 * still not up after 2 s means the edge or the network is failing, and
+	 * waiting longer helps nothing.
+	 */
+	public const CONNECT_TIMEOUT = 2;
+
 	private LoggerInterface $logger;
 
 	public function __construct(
@@ -45,7 +74,10 @@ class BlogPosts {
 
 		$url = $blogPostsConfig['blogURL'] . '&_embed=wp:featuredmedia&' . http_build_query( $data );
 
-		$request = $this->httpRequestFactory->create( $url, [], __METHOD__ );
+		$request = $this->httpRequestFactory->create( $url, [
+			'timeout' => self::FETCH_TIMEOUT,
+			'connectTimeout' => self::CONNECT_TIMEOUT,
+		], __METHOD__ );
 		// Extra headers for the fetch, e.g. a Host / X-Forwarded-Proto pair
 		// when blogURL addresses the blog's web server directly rather than
 		// through its public hostname. See README.md.
