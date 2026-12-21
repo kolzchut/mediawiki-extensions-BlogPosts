@@ -3,6 +3,7 @@
 		"authors": [
 		]
 	},
+	"blog-posts-desc": "Shows recent posts from a WordPress blog, using the <code>&lt;blogposts&gt;</code> tag",
 	"blog-posts-title": "Recent posts from our blog",
 	"blog-posts-more": "Load more posts"
 }

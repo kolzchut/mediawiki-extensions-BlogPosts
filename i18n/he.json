@@ -3,6 +3,7 @@
 		"authors": [
 		]
 	},
+    "blog-posts-desc": "הצגת הפוסטים האחרונים מבלוג וורדפרס באמצעות התג <code>&lt;blogposts&gt;</code>",
     "blog-posts-title": "פוסטים מהבלוג שלנו",
     "blog-posts-more": "הצגת פוסטים נוספים"
 }
