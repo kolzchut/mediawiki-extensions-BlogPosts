@@ -1,0 +1,10 @@
+{
+	"@metadata": {
+		"authors": [
+			"Dror S. [FFS]"
+		]
+	},
+	"blog-posts-desc": "{{desc|name=Blog Posts|url=https://github.com/kolzchut/mediawiki-extensions-BlogPosts}}",
+	"blog-posts-title": "Heading above the list of blog posts",
+	"blog-posts-more": "Text of the link to the blog, below the list of posts"
+}

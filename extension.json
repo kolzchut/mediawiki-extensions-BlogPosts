@@ -4,7 +4,7 @@
 	"author": [
 		"Tal Koren (Interjet, Kol Zchut)"
 	],
-	"descriptionmsg": "An extension that fetches and displays posts from a remote WordPress API",
+	"descriptionmsg": "blog-posts-desc",
 	"url": "https://github.com/kolzchut/mediawiki-extensions-BlogPosts",
 	"license-name": "MIT",
 	"type": "other",
