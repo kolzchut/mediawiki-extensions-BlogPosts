@@ -53,7 +53,11 @@ recovers on its own once the blog answers again.
 
 The fetch runs during the parse, so the parse waits for it. It is limited to
 3 seconds (2 of them for the connection) instead of `$wgHTTPTimeout`, 25
-seconds by default; a blog slower than that counts as a failed fetch.
+seconds by default; a blog slower than that counts as a failed fetch. A
+successful parse is kept for the parser-cache lifetime, so the fetch happens
+only when the page is re-parsed, and the limit can bite only if that re-parse
+meets a slow (cold) WordPress; the resulting failure is cached for 300 seconds,
+as above.
 
 ## Dependencies
 This extension depends on the existence of FontAwesome for its icons.
