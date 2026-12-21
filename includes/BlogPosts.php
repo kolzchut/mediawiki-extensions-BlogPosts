@@ -9,6 +9,25 @@ use Psr\Log\LoggerInterface;
 
 class BlogPosts {
 
+	/**
+	 * Seconds the whole fetch may take, connection included. The fetch runs
+	 * while the page that holds <blogposts> is being parsed, so the parse waits
+	 * for it; without this it inherits $wgHTTPTimeout (25 s by default) and a
+	 * slow blog holds a main-page parse for that long. A blog that has not
+	 * answered within a few seconds is treated as a failed fetch, which the tag
+	 * hook caches only briefly (Hooks::FAILED_FETCH_CACHE_EXPIRY), so the
+	 * widget recovers on its own once the blog answers again.
+	 */
+	public const FETCH_TIMEOUT = 3;
+
+	/**
+	 * Seconds to wait for the connection itself, out of FETCH_TIMEOUT. blogURL
+	 * normally addresses the blog's web server inside the hosting network,
+	 * where a connection is all but instant; one that takes longer than this
+	 * means the server is down or unreachable, and waiting longer helps nothing.
+	 */
+	public const CONNECT_TIMEOUT = 2;
+
 	private LoggerInterface $logger;
 
 	public function __construct(
@@ -45,7 +64,10 @@ class BlogPosts {
 
 		$url = $blogPostsConfig['blogURL'] . '&_embed=wp:featuredmedia&' . http_build_query( $data );
 
-		$request = $this->httpRequestFactory->create( $url, [], __METHOD__ );
+		$request = $this->httpRequestFactory->create( $url, [
+			'timeout' => self::FETCH_TIMEOUT,
+			'connectTimeout' => self::CONNECT_TIMEOUT,
+		], __METHOD__ );
 		// Extra headers for the fetch, e.g. a Host / X-Forwarded-Proto pair
 		// when blogURL addresses the blog's web server directly rather than
 		// through its public hostname. See README.md.

@@ -1,6 +1,6 @@
 <?php
 
-namespace MediaWiki\Extension\BlogPosts\Tests\Unit;
+namespace MediaWiki\Extension\BlogPosts\Tests\Integration;
 
 use DOMDocument;
 use DOMElement;
@@ -9,18 +9,21 @@ use HashBagOStuff;
 use MediaWiki\Extension\BlogPosts\BlogPosts;
 use MediaWiki\Extension\BlogPosts\Hooks;
 use MediaWiki\Html\TemplateParser;
-use MediaWikiUnitTestCase;
+use MediaWikiIntegrationTestCase;
 
 /**
  * What the widget's templates print for a post, from the WordPress REST
  * response fixture to the HTML: every value is text, the title's entities
  * are decoded first, and only http(s) URLs become a link or an image.
  *
+ * An integration test because TemplateParser reads the service container
+ * (for the key it signs compiled templates with), which unit tests forbid.
+ * The rules it renders are unit-tested on their own in BlogPostFormatTest.
+ *
  * @covers \MediaWiki\Extension\BlogPosts\BlogPosts::formatPost
- * @covers \MediaWiki\Extension\BlogPosts\BlogPosts::sanitizeUrl
  * @covers \MediaWiki\Extension\BlogPosts\Hooks::getTemplatePosts
  */
-class BlogPostRenderTest extends MediaWikiUnitTestCase {
+class BlogPostRenderTest extends MediaWikiIntegrationTestCase {
 
 	private const IMAGE = 'https://blog.example.org/wp-content/uploads/a.jpg';
 
@@ -196,62 +199,5 @@ class BlogPostRenderTest extends MediaWikiUnitTestCase {
 		$this->assertSame( [ self::IMAGE, null, 'https://blog.example.org/3.jpg' ], $srcs );
 		$this->assertSame( 'https://blog.example.org', $xpath->query( '//a[@class="blog-posts-more-link"]' )
 			->item( 0 )->getAttribute( 'href' ) );
-	}
-
-	public function testTemplatePostsMarkMissingLinkAndImage() {
-		$this->assertSame( [], Hooks::getTemplatePosts( false ) );
-		$this->assertSame(
-			[ [
-				'image' => '', 'title' => 'T', 'url' => 'https://blog.example.org/',
-				'hasUrl' => true, 'hasImage' => false,
-			] ],
-			Hooks::getTemplatePosts( [ [ 'image' => '', 'title' => 'T', 'url' => 'https://blog.example.org/' ] ] )
-		);
-	}
-
-	public function testFormatPostToleratesMissingFields() {
-		$this->assertSame(
-			[ 'image' => '', 'title' => '', 'url' => '' ],
-			BlogPosts::formatPost( [ 'id' => 1 ] )
-		);
-		$this->assertSame(
-			[ 'image' => '', 'title' => '', 'url' => '' ],
-			BlogPosts::formatPost( [ 'title' => [ 'rendered' => [ 'x' ] ], 'link' => [ 'x' ] ] )
-		);
-	}
-
-	public static function provideUrls(): array {
-		return [
-			'https' => [ 'https://blog.example.org/a/', 'https://blog.example.org/a/' ],
-			'http' => [ 'http://blog.example.org/a/', 'http://blog.example.org/a/' ],
-			'upper-case scheme' => [ 'HTTPS://blog.example.org/', 'HTTPS://blog.example.org/' ],
-			'entities decoded' => [ 'https://blog.example.org/?a=1&amp;b=2', 'https://blog.example.org/?a=1&b=2' ],
-			'percent-encoded Hebrew slug' => [
-				'https://blog.example.org/%d7%96%d7%9b/', 'https://blog.example.org/%d7%96%d7%9b/',
-			],
-			'surrounding whitespace trimmed' => [ " https://blog.example.org/ \n", 'https://blog.example.org/' ],
-			'javascript' => [ 'javascript:alert(1)', '' ],
-			'javascript, entity-encoded' => [ '&#106;avascript:alert(1)', '' ],
-			'javascript, tab in scheme' => [ "java\tscript:alert(1)", '' ],
-			'data' => [ 'data:text/html,<script>alert(1)</script>', '' ],
-			'vbscript' => [ 'vbscript:msgbox(1)', '' ],
-			'protocol-relative' => [ '//evil.example/', '' ],
-			'relative path' => [ '/a/b', '' ],
-			'no host' => [ 'https:///a', '' ],
-			'scheme only' => [ 'https://', '' ],
-			'control character' => [ "https://blog.example.org/\x01", '' ],
-			'empty' => [ '', '' ],
-			'null' => [ null, '' ],
-			'array' => [ [ 'https://blog.example.org/' ], '' ],
-		];
-	}
-
-	/**
-	 * @dataProvider provideUrls
-	 * @param mixed $url
-	 * @param string $expected
-	 */
-	public function testSanitizeUrl( $url, string $expected ) {
-		$this->assertSame( $expected, BlogPosts::sanitizeUrl( $url ) );
 	}
 }

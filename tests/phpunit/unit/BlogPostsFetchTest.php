@@ -151,6 +151,39 @@ class BlogPostsFetchTest extends MediaWikiUnitTestCase {
 		$this->assertSame( 'error', Hooks::getWidgetState( $posts ) );
 	}
 
+	/**
+	 * The fetch runs during the parse, so it must not inherit $wgHTTPTimeout
+	 * (25 s by default): it asks for a few seconds, explicitly.
+	 */
+	public function testFetchAsksForAShortTimeout() {
+		$request = $this->createMock( MWHttpRequest::class );
+		$request->method( 'execute' )->willReturn( StatusValue::newGood( 200 ) );
+		$request->method( 'getStatus' )->willReturn( 200 );
+		$request->method( 'getContent' )->willReturn( '[]' );
+
+		$options = null;
+		$factory = $this->createMock( HttpRequestFactory::class );
+		$factory->expects( $this->once() )->method( 'create' )->willReturnCallback(
+			static function ( $url, array $requestOptions = [] ) use ( $request, &$options ) {
+				$options = $requestOptions;
+				return $request;
+			}
+		);
+		$config = new HashConfig( [ 'BlogPostsConfig' => [
+			'blogURL' => 'http://blog-web/?rest_route=/wp/v2/posts/', 'postsPerPage' => 4, 'initialPage' => 1,
+		] ] );
+
+		( new BlogPosts( $config, $factory ) )->getPosts( 1, 4 );
+
+		$this->assertSame( BlogPosts::FETCH_TIMEOUT, $options['timeout'] ?? null );
+		$this->assertSame( BlogPosts::CONNECT_TIMEOUT, $options['connectTimeout'] ?? null );
+		// "A few seconds": well under the 25 s default, and the connection
+		// phase fits inside the whole.
+		$this->assertGreaterThan( 0, BlogPosts::CONNECT_TIMEOUT );
+		$this->assertLessThanOrEqual( BlogPosts::FETCH_TIMEOUT, BlogPosts::CONNECT_TIMEOUT );
+		$this->assertLessThanOrEqual( 5, BlogPosts::FETCH_TIMEOUT );
+	}
+
 	public function testMissingBlogUrlFailsWithoutRequesting() {
 		$factory = $this->createMock( HttpRequestFactory::class );
 		$factory->expects( $this->never() )->method( 'create' );

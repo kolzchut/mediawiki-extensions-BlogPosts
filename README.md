@@ -51,10 +51,18 @@ blog answered with no posts) or `error` (the fetch failed). The reason for an
 rendered with a failed fetch is parser-cached for five minutes only, so it
 recovers on its own once the blog answers again.
 
+The fetch runs during the parse, so the parse waits for it. It is limited to
+3 seconds (2 of them for the connection) instead of `$wgHTTPTimeout`, 25
+seconds by default; a blog slower than that counts as a failed fetch.
+
 ## Dependencies
 This extension depends on the existence of FontAwesome for its icons.
 
 ## Changelog
+
+### 0.2.1
+- Limit the parse-time fetch to 3 seconds, so a slow blog no longer holds the
+  parse of the page with the widget for up to `$wgHTTPTimeout` (25 s)
 
 ### 0.2.0
 - Remove the `action=get-posts` API module. It made an uncached request to
