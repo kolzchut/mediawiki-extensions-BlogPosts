@@ -21,7 +21,7 @@ class BlogPostsTest extends MediaWikiUnitTestCase {
 	 */
 	public function testGetBestImageSize( array $post, int $minHeight, ?string $expected ) {
 		$result = $this->invokeGetBestImageSize( $post, $minHeight );
-		$this->assertSame( $expected, $result );
+		$this->assertSame( $expected, $result['source_url'] ?? null );
 	}
 
 	/**

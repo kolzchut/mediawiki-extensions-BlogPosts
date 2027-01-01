@@ -89,7 +89,10 @@ class BlogPostsFetchTest extends MediaWikiUnitTestCase {
 		$this->assertStringStartsWith( 'http://blog-web/?rest_route=/wp/v2/posts/&', $url );
 		$this->assertStringContainsString( 'per_page=4', $url );
 		$this->assertSame(
-			[ [ 'image' => '', 'title' => 'A & B', 'url' => 'https://blog.example.org/a-b/' ] ],
+			[ [
+				'image' => '', 'imageWidth' => null, 'imageHeight' => null,
+				'title' => 'A & B', 'url' => 'https://blog.example.org/a-b/',
+			] ],
 			$posts
 		);
 		$this->assertSame( 'ok', Hooks::getWidgetState( $posts ) );

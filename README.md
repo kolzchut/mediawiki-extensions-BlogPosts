@@ -64,6 +64,10 @@ This extension depends on the existence of FontAwesome for its icons.
 
 ## Changelog
 
+### 0.2.2
+- Load each post's image only when the reader gets near it
+  (`loading="lazy"`), and print its width and height when WordPress gives them
+
 ### 0.2.1
 - Limit the parse-time fetch to 3 seconds, so a slow blog no longer holds the
   parse of the page with the widget for up to `$wgHTTPTimeout` (25 s)

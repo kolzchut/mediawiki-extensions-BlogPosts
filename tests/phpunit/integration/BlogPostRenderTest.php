@@ -116,7 +116,7 @@ class BlogPostRenderTest extends MediaWikiIntegrationTestCase {
 
 		$images = $xpath->query( '//img' );
 		$this->assertSame( 1, $images->length );
-		$this->assertSame( [ 'alt', 'src' ], self::attributeNames( $images->item( 0 ) ) );
+		$this->assertSame( [ 'alt', 'loading', 'src' ], self::attributeNames( $images->item( 0 ) ) );
 		$this->assertSame( $image, $images->item( 0 )->getAttribute( 'src' ) );
 	}
 
@@ -162,6 +162,22 @@ class BlogPostRenderTest extends MediaWikiIntegrationTestCase {
 		// The card itself is still there, with its title.
 		$this->assertSame( 1, $xpath->query( '//a[@class="blog-post"]' )->length );
 		$this->assertSame( 'T', $xpath->query( '//div[@class="blog-post-title"]' )->item( 0 )->textContent );
+	}
+
+	public function testImagesLoadLazilyWithTheirSizeWhenKnown() {
+		$sized = self::wpPost( 'sized', 'https://blog.example.org/1/' );
+		$sized['_embedded']['wp:featuredmedia'][0]['media_details'] = [ 'width' => 768, 'height' => 432 ];
+		$html = $this->render( $sized, self::wpPost( 'unsized', 'https://blog.example.org/2/' ) );
+
+		$attributes = [];
+		foreach ( $this->parse( $html )->query( '//img' ) as $image ) {
+			$attributes[] = [
+				$image->getAttribute( 'loading' ),
+				$image->hasAttribute( 'width' ) ? $image->getAttribute( 'width' ) : null,
+				$image->hasAttribute( 'height' ) ? $image->getAttribute( 'height' ) : null,
+			];
+		}
+		$this->assertSame( [ [ 'lazy', '768', '432' ], [ 'lazy', null, null ] ], $attributes, $html );
 	}
 
 	public function testPostWithoutFeaturedImageHasNoImg() {

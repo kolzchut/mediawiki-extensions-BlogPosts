@@ -22,7 +22,7 @@ class BlogPostFormatTest extends MediaWikiUnitTestCase {
 		$this->assertSame(
 			[ [
 				'image' => '', 'title' => 'T', 'url' => 'https://blog.example.org/',
-				'hasUrl' => true, 'hasImage' => false,
+				'hasUrl' => true, 'hasImage' => false, 'hasImageSize' => false,
 			] ],
 			Hooks::getTemplatePosts( [ [ 'image' => '', 'title' => 'T', 'url' => 'https://blog.example.org/' ] ] )
 		);
@@ -30,13 +30,69 @@ class BlogPostFormatTest extends MediaWikiUnitTestCase {
 
 	public function testFormatPostToleratesMissingFields() {
 		$this->assertSame(
-			[ 'image' => '', 'title' => '', 'url' => '' ],
+			[ 'image' => '', 'imageWidth' => null, 'imageHeight' => null, 'title' => '', 'url' => '' ],
 			BlogPosts::formatPost( [ 'id' => 1 ] )
 		);
 		$this->assertSame(
-			[ 'image' => '', 'title' => '', 'url' => '' ],
+			[ 'image' => '', 'imageWidth' => null, 'imageHeight' => null, 'title' => '', 'url' => '' ],
 			BlogPosts::formatPost( [ 'title' => [ 'rendered' => [ 'x' ] ], 'link' => [ 'x' ] ] )
 		);
+	}
+
+	public static function provideFeaturedMedia(): array {
+		$original = 'https://blog.example.org/a.jpg';
+		$size = static fn ( $width, $height, string $name = 's' ) => [
+			'source_url' => "https://blog.example.org/$name.jpg", 'width' => $width, 'height' => $height,
+		];
+		return [
+			'the size of the chosen file, not of the original' => [
+				[ 'source_url' => $original, 'media_details' => [
+					'width' => 2560, 'height' => 1440,
+					'sizes' => [
+						'medium' => $size( 300, 169, 'medium' ),
+						'medium_large' => $size( 768, 432, 'medium_large' ),
+						'large' => $size( 1024, 576, 'large' ),
+					],
+				] ],
+				[ 'https://blog.example.org/medium_large.jpg', 768, 432 ],
+			],
+			'all sizes too low: the highest one' => [
+				[ 'source_url' => $original, 'media_details' => [ 'sizes' => [
+					'thumbnail' => $size( 150, 150, 'thumbnail' ),
+					'medium' => $size( 300, 169, 'medium' ),
+				] ] ],
+				[ 'https://blog.example.org/medium.jpg', 300, 169 ],
+			],
+			'no sizes: the original' => [
+				[ 'source_url' => $original, 'media_details' => [ 'width' => 640, 'height' => 480 ] ],
+				[ $original, 640, 480 ],
+			],
+			'numbers sent as strings' => [
+				[ 'source_url' => $original, 'media_details' => [ 'width' => '640', 'height' => '480' ] ],
+				[ $original, 640, 480 ],
+			],
+			'no size known' => [ [ 'source_url' => $original ], [ $original, null, null ] ],
+			'only one side known' => [
+				[ 'source_url' => $original, 'media_details' => [ 'width' => 640 ] ],
+				[ $original, null, null ],
+			],
+			'zero' => [
+				[ 'source_url' => $original, 'media_details' => [ 'width' => 0, 'height' => 0 ] ],
+				[ $original, null, null ],
+			],
+			'not a number' => [
+				[ 'source_url' => $original, 'media_details' => [ 'width' => '1" onload="x', 'height' => [ 1 ] ] ],
+				[ $original, null, null ],
+			],
+		];
+	}
+
+	/**
+	 * @dataProvider provideFeaturedMedia
+	 */
+	public function testImageComesWithItsOwnSize( array $media, array $expected ) {
+		$post = BlogPosts::formatPost( [ '_embedded' => [ 'wp:featuredmedia' => [ $media ] ] ] );
+		$this->assertSame( $expected, [ $post['image'], $post['imageWidth'], $post['imageHeight'] ] );
 	}
 
 	public static function provideUrls(): array {
