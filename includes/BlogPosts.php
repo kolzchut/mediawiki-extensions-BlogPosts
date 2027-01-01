@@ -131,25 +131,43 @@ class BlogPosts {
 
 	/**
 	 * One post from the WordPress REST response, as the template's plain-text
-	 * fields: the title as text, and the link and image as http(s) URLs or ''.
+	 * fields: the title as text, the link and image as http(s) URLs or '', and
+	 * the image's own size in pixels, or null when WordPress does not give it.
 	 *
 	 * The values are not HTML. WordPress sends the title as HTML (entities
 	 * such as &#8211; included), so any tags are dropped and the entities
 	 * decoded here, and the template escapes every value on output.
 	 *
 	 * @param array $post
-	 * @return array{image:string,title:string,url:string}
+	 * @return array{image:string,imageWidth:?int,imageHeight:?int,title:string,url:string}
 	 */
 	public static function formatPost( array $post ): array {
 		// Get the featured image with progressive fallback to larger sizes
 		$img = self::getBestImageSize( $post, 200 );
 		$title = self::arrayGet( $post, 'title.rendered', '' );
 
+		$width = self::pixels( $img['width'] ?? null );
+		$height = self::pixels( $img['height'] ?? null );
+		$hasSize = $width !== null && $height !== null;
+
 		return [
-			'image' => self::sanitizeUrl( $img ),
+			'image' => self::sanitizeUrl( $img['source_url'] ?? null ),
+			'imageWidth' => $hasSize ? $width : null,
+			'imageHeight' => $hasSize ? $height : null,
 			'title' => is_string( $title ) ? self::htmlToText( $title ) : '',
 			'url' => self::sanitizeUrl( $post['link'] ?? null ),
 		];
+	}
+
+	/**
+	 * A width or height as a positive whole number, or null for anything else.
+	 *
+	 * @param mixed $value
+	 * @return int|null
+	 */
+	private static function pixels( $value ): ?int {
+		$pixels = filter_var( $value, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 1 ] ] );
+		return $pixels === false ? null : $pixels;
 	}
 
 	/**
@@ -208,21 +226,26 @@ class BlogPosts {
 	 *
 	 * @param array $post The post data
 	 * @param int $minHeight Minimum height requirement (default 200px)
-	 * @return string|null Image URL or null if no suitable image found
+	 * @return array|null The image's source_url, width and height as WordPress
+	 *  gives them (any may be missing), or null if no suitable image found
 	 */
-	private static function getBestImageSize( array $post, int $minHeight = 200 ): ?string {
+	private static function getBestImageSize( array $post, int $minHeight = 200 ): ?array {
 		$featuredMedia = self::arrayGet( $post, '_embedded.wp:featuredmedia.0' );
 		if ( !$featuredMedia ) {
 			return null;
 		}
 
-		// Store source_url as potential fallback
-		$sourceUrl = isset( $featuredMedia['source_url'] ) ? $featuredMedia['source_url'] : null;
+		// The original image, as potential fallback
+		$original = [
+			'source_url' => $featuredMedia['source_url'] ?? null,
+			'width' => self::arrayGet( $featuredMedia, 'media_details.width' ),
+			'height' => self::arrayGet( $featuredMedia, 'media_details.height' ),
+		];
 
 		// Check if featured media exists
 		$sizes = self::arrayGet( $post, '_embedded.wp:featuredmedia.0.media_details.sizes' );
 		if ( !is_array( $sizes ) ) {
-			return $sourceUrl;
+			return $original;
 		}
 
 		// Define the size preference order for WordPress standard sizes
@@ -245,7 +268,7 @@ class BlogPosts {
 				isset( $sizes[$sizeName]['height'] ) &&
 				$sizes[$sizeName]['height'] >= $minHeight &&
 				isset( $sizes[$sizeName]['source_url'] ) ) {
-				return $sizes[$sizeName]['source_url'];
+				return $sizes[$sizeName];
 			}
 		}
 
@@ -258,12 +281,12 @@ class BlogPosts {
 				isset( $size['source_url'] ) &&
 				$size['height'] > $largestHeight ) {
 				$largestHeight = $size['height'];
-				$largestSize = $size['source_url'];
+				$largestSize = $size;
 			}
 		}
 
 		// Fall back to the original image URL if no suitable size found
-		return $largestSize ?: $sourceUrl;
+		return $largestSize ?: $original;
 	}
 
 	/**

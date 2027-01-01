@@ -88,10 +88,11 @@ class Hooks implements ParserFirstCallInitHook, ResourceLoaderGetConfigVarsHook 
 	}
 
 	/**
-	 * The posts as blog-post.mustache takes them, with a hasUrl and a hasImage
-	 * flag for the template's sections. The sections test these booleans, not
-	 * the URLs themselves: a string section renders even when the string is
-	 * empty, and inside the blog-post partial it hides the post's own fields.
+	 * The posts as blog-post.mustache takes them, with a hasUrl, a
+	 * hasImage and a hasImageSize flag for the template's sections. The
+	 * sections test these booleans, not the values themselves: a string section
+	 * renders even when the string is empty, and inside the blog-post partial it
+	 * hides the post's own fields.
 	 *
 	 * @param array|false $data As BlogPosts::getPosts() returns it
 	 * @return array[]
@@ -103,6 +104,7 @@ class Hooks implements ParserFirstCallInitHook, ResourceLoaderGetConfigVarsHook 
 		return array_map( static function ( array $post ): array {
 			$post['hasUrl'] = ( $post['url'] ?? '' ) !== '';
 			$post['hasImage'] = ( $post['image'] ?? '' ) !== '';
+			$post['hasImageSize'] = isset( $post['imageWidth'] ) && isset( $post['imageHeight'] );
 			return $post;
 		}, $data );
 	}
